@@ -43,6 +43,16 @@
                   total > 0 ? (currentTime / totalTime) * 100.0 : 0.0);
         }
     };
+    
+    _videoView.stateChangeCallback = ^(int state) {
+        // 0=Stopped, 1=Playing, 2=Paused, 3=Seeking
+        if (state == 1) { // Playing
+            weakSelf.playButton.image = [NSImage imageNamed:NSImageNameTouchBarPauseTemplate];
+        } else {
+            weakSelf.playButton.image = [NSImage imageNamed:NSImageNameTouchBarPlayTemplate];
+        }
+    };
+    
     [self.contentView addSubview:_videoView];
     
     // 控制面板（底部60像素）
@@ -122,13 +132,7 @@
 
 - (void)togglePlayPause:(id)sender {
     [self.videoView togglePlayPause];
-    
-    // 更新按钮图标
-    if ([self.videoView isPlaying]) {
-        self.playButton.image = [NSImage imageNamed:NSImageNameTouchBarPauseTemplate];
-    } else {
-        self.playButton.image = [NSImage imageNamed:NSImageNameTouchBarPlayTemplate];
-    }
+    // 按钮图标现在由 stateChangeCallback 自动更新
 }
 
 - (void)seekToPosition:(id)sender {

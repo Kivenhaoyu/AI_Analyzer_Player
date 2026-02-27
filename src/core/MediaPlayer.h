@@ -63,10 +63,12 @@ public:
     using ProgressCallback = std::function<void(double currentTime, double duration)>;
     using StateCallback = std::function<void(PlayState state)>;
     using ErrorCallback = std::function<void(const std::string& error)>;
+    using CompletionCallback = std::function<void()>;
     
     void setProgressCallback(ProgressCallback callback) { progressCallback_ = callback; }
     void setStateCallback(StateCallback callback) { stateCallback_ = callback; }
     void setErrorCallback(ErrorCallback callback) { errorCallback_ = callback; }
+    void setCompletionCallback(CompletionCallback callback) { completionCallback_ = callback; }
     
 private:
     // 线程函数
@@ -128,6 +130,7 @@ private:
     ProgressCallback progressCallback_;
     StateCallback stateCallback_;
     ErrorCallback errorCallback_;
+    CompletionCallback completionCallback_;
     
     // 同步
     mutable std::mutex mutex_;

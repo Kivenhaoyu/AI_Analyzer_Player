@@ -184,17 +184,10 @@ if(APPLE)
     enable_testing()
     add_executable(AIAnalyzerPlayerTests
         tests/player_tests.cpp
-        src/core/MediaPlayer.cpp
-        src/core/demuxer/FFmpegDemuxer.cpp
         src/core/decoder/DecoderManager.cpp
-        src/core/decoder/FFmpegVideoDecoder.cpp
         src/core/decoder/FFmpegAudioDecoder.cpp
         src/core/ai/FrameSampler.cpp
         src/core/ai/ONNXInferenceEngine.cpp
-        src/platform/macos/MacOSPlatformFactory.mm
-        src/platform/macos/VideoToolboxDecoder.mm
-        src/platform/macos/CoreAudioOutput.mm
-        src/platform/macos/MetalRenderer.mm
     )
 
     find_program(LLVM_PROFDATA_EXECUTABLE llvm-profdata)
@@ -238,10 +231,7 @@ if(APPLE)
     target_link_libraries(AIAnalyzerPlayerTests
         ${CMAKE_SOURCE_DIR}/lib/gtest/lib/mac/libgtest.a
         ${CMAKE_SOURCE_DIR}/lib/ffmpeg_install/lib/mac/libavcodec.a
-        ${CMAKE_SOURCE_DIR}/lib/ffmpeg_install/lib/mac/libavformat.a
-        ${CMAKE_SOURCE_DIR}/lib/ffmpeg_install/lib/mac/libavdevice.a
         ${CMAKE_SOURCE_DIR}/lib/ffmpeg_install/lib/mac/libavutil.a
-        ${CMAKE_SOURCE_DIR}/lib/ffmpeg_install/lib/mac/libswscale.a
         ${CMAKE_SOURCE_DIR}/lib/onnxruntime/lib/mac/libonnxruntime.dylib
         ${CMAKE_SOURCE_DIR}/lib/opencv-install/lib/mac/libopencv_core.dylib
         ${CMAKE_SOURCE_DIR}/lib/opencv-install/lib/mac/libopencv_imgproc.dylib
@@ -251,14 +241,7 @@ if(APPLE)
     target_link_libraries(AIAnalyzerPlayerTests
         ${COREVIDEO_FRAMEWORK}
         ${COREFOUNDATION_FRAMEWORK}
-        ${COREMEDIA_FRAMEWORK}
-        ${VIDEOTOOLBOX_FRAMEWORK}
-        ${AUDIOTOOLBOX_FRAMEWORK}
-        ${COREAUDIO_FRAMEWORK}
-        ${METAL_FRAMEWORK}
-        ${QUARTZCORE_FRAMEWORK}
         ${ICONV_LIBRARY}
-        z
     )
 
     set_target_properties(AIAnalyzerPlayerTests PROPERTIES

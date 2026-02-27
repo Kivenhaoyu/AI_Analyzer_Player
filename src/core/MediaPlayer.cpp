@@ -678,6 +678,11 @@ void MediaPlayer::renderThread() {
         if (duration_ > 0 && currentTime_ >= duration_ * 0.98) {
             LOG_INFO("播放接近结束，准备停止");
             shouldStop_ = true;
+            // 通知UI播放完成，由UI调用stop()来清理资源
+            if (completionCallback_) {
+                completionCallback_();
+            }
+            break;
         }
     }
     

@@ -95,7 +95,10 @@
     
     _mediaPlayer->setStateCallback([self](player::PlayState state) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            // 更新UI状态
+            if (self.stateChangeCallback) {
+                // 将 C++ enum 转换为 int: 0=Stopped, 1=Playing, 2=Paused, 3=Seeking
+                self.stateChangeCallback(static_cast<int>(state));
+            }
         });
     });
     
@@ -103,6 +106,16 @@
         dispatch_async(dispatch_get_main_queue(), ^{
             NSLog(@"播放错误: %s", error.c_str());
             // 显示错误提示
+        });
+    });
+    
+    _mediaPlayer->setCompletionCallback([self]() {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSLog(@"播放完成");
+            // 停止播放并清理资源
+            if (_mediaPlayer) {
+                _mediaPlayer->stop();
+            }
         });
     });
     
@@ -140,19 +153,14 @@
     if (!_mediaPlayer) return;
     
     auto state = _mediaPlayer->getState();
-    if (state == player::PlayState::Stopped) {
+    if (state == player::PlayState::Playing) {
+        _mediaPlayer->pause();
+        LOG_INFO("UI节点: 暂停");
+        NSLog(@"暂停播放");
+    } else {
         _mediaPlayer->play();
         LOG_INFO("UI节点: 播放");
         NSLog(@"开始播放");
-    } else {
-        _mediaPlayer->pause();
-        if (_mediaPlayer->isPlaying()) {
-            LOG_INFO("UI节点: 播放");
-            NSLog(@"开始播放");
-        } else {
-            LOG_INFO("UI节点: 暂停");
-            NSLog(@"暂停播放");
-        }
     }
 }
 
