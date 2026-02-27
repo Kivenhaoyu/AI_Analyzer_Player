@@ -56,6 +56,13 @@
     _mediaPlayer = std::make_unique<player::MediaPlayer>();
     LOG_INFO("UI节点: MediaPlayer创建完成");
 
+    // 初始化日志输出文件（每次覆盖）
+    NSString *bundlePath = [[NSBundle mainBundle] bundlePath];
+    NSString *buildDir = [bundlePath stringByDeletingLastPathComponent];
+    NSString *logPath = [buildDir stringByAppendingPathComponent:@"AIAnalyzerPlayer.log"];
+    player::Logger::getInstance().setLogFile(logPath.UTF8String, true);
+    LOG_INFO("日志输出文件: ", logPath.UTF8String);
+
     // 设置AI资源路径（从Bundle获取）
     NSString *modelPath = [[NSBundle mainBundle] pathForResource:@"mobilenetv2-12" ofType:@"onnx"];
     NSString *labelPath = [[NSBundle mainBundle] pathForResource:@"imagenet_classes_zh" ofType:@"txt"];

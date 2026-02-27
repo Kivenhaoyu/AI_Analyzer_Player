@@ -5,6 +5,8 @@
 #include <sstream>
 #include <chrono>
 #include <iomanip>
+#include <fstream>
+#include <mutex>
 
 namespace player {
 
@@ -25,6 +27,19 @@ public:
     void setLevel(LogLevel level) {
         minLevel_ = level;
     }
+
+    bool setLogFile(const std::string& path, bool overwrite = true) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        logFilePath_ = path;
+        std::ios::openmode mode = std::ios::out;
+        if (overwrite) {
+            mode |= std::ios::trunc;
+        } else {
+            mode |= std::ios::app;
+        }
+        logFile_.open(path, mode);
+        return logFile_.is_open();
+    }
     
     template<typename... Args>
     void log(LogLevel level, const char* file, int line, Args&&... args) {
@@ -37,11 +52,22 @@ public:
         
         logArgs(oss, std::forward<Args>(args)...);
         
-        std::cout << oss.str() << std::endl;
+        const std::string lineStr = oss.str();
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            std::cout << lineStr << std::endl;
+            if (logFile_.is_open()) {
+                logFile_ << lineStr << std::endl;
+                logFile_.flush();
+            }
+        }
     }
     
 private:
     LogLevel minLevel_ = LogLevel::Info;
+    std::mutex mutex_;
+    std::ofstream logFile_;
+    std::string logFilePath_;
     
     std::string getCurrentTime() {
         auto now = std::chrono::system_clock::now();

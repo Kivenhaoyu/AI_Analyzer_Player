@@ -71,6 +71,9 @@ bool MediaPlayer::loadFile(const std::string& filePath) {
     LOG_INFO("加载文件: ", filePath);
     
     stop();  // 停止当前播放
+    currentFilePath_ = filePath;
+    eofReached_ = false;
+    completionFired_ = false;
     lastClassifications_.clear();
     audioDecodedOk_ = false;
     videoClockStartPts_ = -1;
@@ -86,8 +89,10 @@ bool MediaPlayer::loadFile(const std::string& filePath) {
     
     if (!demuxer_->open(filePath)) {
         handleError("无法打开文件: " + filePath);
+        fileLoaded_ = false;
         return false;
     }
+    fileLoaded_ = true;
     
     const auto& streamInfo = demuxer_->getStreamInfo();
     hasVideo_ = streamInfo.videoStreamIndex >= 0 && streamInfo.videoCodecPar != nullptr;
@@ -154,6 +159,20 @@ bool MediaPlayer::play() {
     if (state_ == PlayState::Playing) {
         return true;
     }
+
+    if (state_ == PlayState::Stopped && !fileLoaded_) {
+        if (!currentFilePath_.empty()) {
+            if (!loadFile(currentFilePath_)) {
+                return false;
+            }
+        } else {
+            handleError("未加载文件，无法播放");
+            return false;
+        }
+    }
+
+    eofReached_ = false;
+    completionFired_ = false;
 
     if (state_ == PlayState::Paused) {
         // 使用pause()方法来切换状态，这样会正确调整时钟
@@ -257,6 +276,7 @@ bool MediaPlayer::stop() {
     if (audioDecoder_) audioDecoder_->flush();
     if (audioOutput_) audioOutput_->stop();
     lastClassifications_.clear();
+    fileLoaded_ = false;
     
     setState(PlayState::Stopped);
     currentTime_ = 0.0;
@@ -401,6 +421,7 @@ void MediaPlayer::demuxThread() {
             }
             if (demuxer_->isEOF()) {
                 LOG_INFO("文件播放完毕");
+                eofReached_ = true;
                 break;
             }
             continue;
@@ -540,6 +561,17 @@ void MediaPlayer::renderThread() {
         
         auto frameOpt = videoFrameQueue_.popWithTimeout(5);
         if (!frameOpt.has_value()) {
+            if (eofReached_ && videoFrameQueue_.empty() && packetQueue_.empty() &&
+                (!hasAudio_ || (audioPacketQueue_.empty() && audioBufferQueue_.empty()))) {
+                if (!completionFired_.exchange(true)) {
+                    LOG_INFO("播放接近结束，准备停止");
+                    shouldStop_ = true;
+                    if (completionCallback_) {
+                        completionCallback_();
+                    }
+                }
+                break;
+            }
             continue;
         }
         
@@ -674,13 +706,15 @@ void MediaPlayer::renderThread() {
             progressCallback_(currentTime_, duration_);
         }
         
-        // 检测播放结束
+        // 检测播放结束（时长足够准确时）
         if (duration_ > 0 && currentTime_ >= duration_ * 0.98) {
-            LOG_INFO("播放接近结束，准备停止");
-            shouldStop_ = true;
-            // 通知UI播放完成，由UI调用stop()来清理资源
-            if (completionCallback_) {
-                completionCallback_();
+            if (!completionFired_.exchange(true)) {
+                LOG_INFO("播放接近结束，准备停止");
+                shouldStop_ = true;
+                // 通知UI播放完成，由UI调用stop()来清理资源
+                if (completionCallback_) {
+                    completionCallback_();
+                }
             }
             break;
         }

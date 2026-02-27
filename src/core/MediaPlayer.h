@@ -108,6 +108,8 @@ private:
     int64_t audioPts_;
     int64_t videoPts_;
     std::atomic<bool> audioDecodedOk_{false};
+    std::atomic<bool> eofReached_{false};
+    std::atomic<bool> completionFired_{false};
     std::atomic<int64_t> videoClockStartPts_{-1};
     std::atomic<int64_t> videoClockStartWallUs_{-1};
     std::atomic<int64_t> lastAudioClockUs_{-1};
@@ -116,6 +118,7 @@ private:
     std::atomic<int64_t> lastAiMs_{0};
     bool hasVideo_ = false;
     bool hasAudio_ = false;
+    bool fileLoaded_ = false;
     int64_t pauseWallUs_ = 0;  // 暂停时的墙上时钟，用于恢复播放时调整时钟
     std::atomic<int64_t> videoFirstPtsUs_{-1};
     std::atomic<int64_t> videoFirstWallUs_{-1};
@@ -139,6 +142,7 @@ private:
     // AI资源路径
     std::string aiModelPath_;
     std::string aiLabelPath_;
+    std::string currentFilePath_;
 
     // 日志计数（避免过于频繁）
     std::atomic<uint64_t> demuxCount_{0};
